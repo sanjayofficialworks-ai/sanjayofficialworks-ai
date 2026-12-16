@@ -14,27 +14,23 @@ LOGIN = "sanjayofficialworks-ai"
 LINKEDIN = "sanjay-gangadharam-s"
 NAME_1, NAME_2 = "Sanjay", "Gangadharam"
 STATS = {"repos": "10 Public", "stars": "4 Total"}
-REPOS = [
-    dict(plate="I", lang="Jupyter Notebook", color="#e8553f", name="predictive-maintance",
-         stars=3, forks=1,
+REPOS = [  # the four most recently updated projects, newest first
+    dict(plate="I", lang="Python · Caching", color="#6ea8fe", name="CacheForge",
+         url="CacheForge", stars=1, forks=0,
+         desc="A Redis-inspired in-memory cache built from scratch: TTL expiration, LRU "
+              "eviction, thread-safe operations, a Flask REST API and Docker deployment."),
+    dict(plate="II", lang="Jupyter Notebook", color="#e8553f", name="predictive-maintance",
+         url="predictive-maintance", stars=3, forks=1,
          desc="Predicts machine failure from live sensor readings (temperature, speed, "
               "torque, tool wear) so factories can fix equipment before it breaks."),
-    dict(plate="II", lang="Systems · Caching", color="#6ea8fe", name="CacheForge",
-         stars=1, forks=0,
-         desc="A Redis-inspired in-memory cache built from scratch: TTL expiration, LRU "
-              "eviction, thread-safe operations, an HTTP API and container deployment."),
     dict(plate="III", lang="Python", color="#4fbf8f", name="Energy-Load-Forecasting",
-         stars=0, forks=0,
+         url="Energy-Load-Forecasting-Using-Machine-Learning", stars=0, forks=0,
          desc="Forecasts hourly electricity demand for the PJM East region with XGBoost, "
               "using calendar features (hour, day, month) and evaluated by RMSE."),
     dict(plate="IV", lang="Python", color="#e0a84a", name="hpp",
-         stars=0, forks=0,
+         url="hpp", stars=0, forks=0,
          desc="End-to-end ML pipeline that predicts house sale prices on the Ames Housing "
               "dataset, orchestrated with ZenML and tracked in MLflow."),
-    dict(plate="V", lang="Python · NLP", color="#b392f0", name="sentiment-analysis",
-         stars=0, forks=0,
-         desc="Scores recent stock-news headlines with FinBERT, served through a FastAPI "
-              "service that adds live market data and a short impact summary."),
 ]
 STACK = [  # only what the repositories use, plus SQL and cloud/infra
     ("LANGUAGES", ["Python", "SQL"]),
@@ -198,7 +194,7 @@ def card(i, r):
          t(22, 70, r["name"], 21 if len(r["name"]) < 22 else 18, SERIF, TEXT, "bold")]
     b.append(lines(22, 100, wrap(r["desc"], W - 44, 12.5, 0.5)[:4], 12.5, 19, fam=SANS, fill=BODY))
     b.append(f'<line x1="22" y1="180" x2="{W-22}" y2="180" stroke="{LINE}"/>')
-    lang = "Python" if "Caching" in r["lang"] else r["lang"]
+    lang = r["lang"].split(" · ")[0]
     b.append(t(22, 199, f'{lang} · ★ {r["stars"]} · Forks {r["forks"]} · OSS', 9.5, fill=MUTED))
     b.append(t(W - 22, 199, "VIEW →", 9.5, fill=r["color"], weight="bold", anchor="end", ls=1))
     write(f"repo-{i+1}.svg", svg(W, H, "".join(b)))
@@ -240,57 +236,11 @@ def about():
     write("about.svg", svg(W, H, "".join(b)))
 
 
-# ───────────────────────────── ARCHITECTURE ─────────────────────────────
-def box(x, y, w, h, title, sub, col=TEXT, accent=LINE2):
-    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="{BG}" stroke="{accent}"/>'
-            + t(x + 14, y + 24, title, 9.5, fill=col, weight="bold", ls=1.4)
-            + t(x + 14, y + 43, sub, 11, SANS, BODY))
-
-
-def arrow(x1, y1, x2, y2):
-    return (f'<line class="flow" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{RED}" '
-            f'stroke-width="1.5" stroke-dasharray="4 4"/>'
-            f'<circle cx="{x2}" cy="{y2}" r="2.5" fill="{RED}"/>')
-
-
-def arch():
-    """Architecture drawn only from the repositories themselves."""
-    W, H = 840, 290
-    b = [panel(W, H),
-         t(28, 34, "PLATE VI · INSIDE THE REPOSITORIES", 9, fill=RED, weight="bold", ls=1.5),
-         t(812, 34, "HOW TWO OF THE PLATES ARE BUILT", 9, fill=MUTED, anchor="end", ls=1.4)]
-    # CacheForge request path
-    b.append(t(28, 66, "PLATE II · CACHEFORGE — REQUEST PATH", 9, fill="#6ea8fe", weight="bold", ls=1.3))
-    b.append(t(812, 66, "CONTAINERIZED · DOCKER", 8.5, fill=MUTED, anchor="end", ls=1.3))
-    b.append(f'<rect x="196" y="76" width="624" height="76" rx="8" fill="none" stroke="#6ea8fe" '
-             f'stroke-opacity="0.45" stroke-dasharray="5 4"/>')
-    cf = [(28, 150, "CLIENT", "web console · HTTP"), (206, 170, "REST API", "Flask routes"),
-          (404, 190, "CACHE ENGINE", "get · set · delete"),
-          (622, 188, "STORAGE", "lock · LRU · TTL")]
-    for x, w, ti, su in cf:
-        b.append(box(x, 86, w, 56, ti, su, accent="#6ea8fe" if ti == "STORAGE" else LINE2))
-    for (x, w, *_), (nx, *_) in zip(cf, cf[1:]):
-        b.append(arrow(x + w, 114, nx - 2, 114))
-    # predictive-maintenance pipeline
-    b.append(t(28, 190, "PLATE I · PREDICTIVE-MAINTENANCE — ML PIPELINE", 9, fill=RED, weight="bold", ls=1.3))
-    pm = [("SENSOR DATA", "temp · torque · wear"), ("PREPROCESS", "nulls · scaling"),
-          ("FEATURES", "engineered signals"), ("CLASSIFIER", "imbalance-aware"),
-          ("EVALUATION", "cross-validation")]
-    bw, gap = 140, 21
-    for k, (ti, su) in enumerate(pm):
-        x = 28 + k * (bw + gap)
-        b.append(box(x, 202, bw, 56, ti, su, accent=RED if ti == "CLASSIFIER" else LINE2))
-        if k:
-            b.append(arrow(x - gap, 230, x - 2, 230))
-    css = ".flow{animation:f 1s linear infinite}@keyframes f{to{stroke-dashoffset:-8}}"
-    write("architecture.svg", svg(W, H, "".join(b), css))
-
-
 # ───────────────────────────── STACK ─────────────────────────────
 def stack():
     W = 840
     b, y = [], 30
-    b.append(t(28, y + 4, "PLATE VII · INSTRUMENTS", 9, fill=RED, weight="bold", ls=1.5))
+    b.append(t(28, y + 4, "PLATE V · INSTRUMENTS", 9, fill=RED, weight="bold", ls=1.5))
     y += 26
     for cat, items in STACK:
         x = 180
@@ -428,10 +378,10 @@ if __name__ == "__main__":
     contact_pill("pill-email.svg", "Email me", "mail")
     pill("pill-repos.svg", f'{STATS["repos"].split()[0]} Repositories')
     head("head-notes.svg", "FIELD NOTES", "§ 01 · WHO IS BUILDING THIS")
-    head("head-repos.svg", "SELECTED REPOSITORIES", "05 VERIFIED REPOS")
-    head("head-arch.svg", "SYSTEMS & INSTRUMENTS", "WHAT I BUILD · WHAT I BUILD IT WITH")
+    head("head-repos.svg", "SELECTED REPOSITORIES", "04 LATEST PROJECTS")
+    head("head-arch.svg", "INSTRUMENTS", "TOOLS USED ACROSS MY REPOSITORIES")
     head("head-activity.svg", "CONTRIBUTION ACTIVITY", f"@{LOGIN}")
     for i, r in enumerate(REPOS):
         card(i, r)
-    about(); arch(); stack(); activity()
+    about(); stack(); activity()
     print("wrote", sorted(os.listdir(OUT)))
