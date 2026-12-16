@@ -39,8 +39,6 @@
 
 <img src="assets/stack.svg" width="100%" alt="Stack: Python, C, SQL, FastAPI, Flask, Pydantic, SQLAlchemy, Pandas, Polars, NumPy, DuckDB, DataFusion, Delta Lake, PostgreSQL, MySQL, Redis, Qdrant, ArangoDB, LangChain, scikit-learn, GCP, AWS, Docker, Kubernetes, OpenObserve." />
 
-<img src="assets/trajectory.svg" width="100%" alt="Trajectory: application developer → backend & data systems → AI infra & inference → systems architect." />
-
 <img src="assets/head-activity.svg" width="100%" alt="Contribution activity" />
 
 <img src="assets/activity.svg" width="100%" alt="Contribution grid as a space shooter game" />

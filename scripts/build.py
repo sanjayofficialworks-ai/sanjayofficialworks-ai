@@ -306,34 +306,6 @@ def stack():
     write("stack.svg", svg(W, H, panel(W, H) + "".join(b)))
 
 
-# ───────────────────────────── TRAJECTORY ─────────────────────────────
-def trajectory():
-    W, H = 840, 196
-    stages = [("APPLICATION DEVELOPER", "Python · APIs · ML pipelines", "NOW"),
-              ("BACKEND & DATA SYSTEMS", "caches · query engines · SQL", ""),
-              ("AI INFRA & INFERENCE", "gateways · serving · KV cache", ""),
-              ("SYSTEMS ARCHITECT", "autonomous data flywheels", "GOAL")]
-    b = [panel(W, H), t(28, 34, "PLATE VII · TRAJECTORY", 9, fill=RED, weight="bold", ls=1.5)]
-    x0, x1, ly = 60, 780, 88
-    b.append(f'<line x1="{x0}" y1="{ly}" x2="{x1}" y2="{ly}" stroke="{LINE2}" stroke-width="2"/>')
-    b.append(f'<line x1="{x0}" y1="{ly}" x2="{x0+70}" y2="{ly}" stroke="{RED}" stroke-width="2"/>')
-    for k, (a, s, tag) in enumerate(stages):
-        x = x0 + k * (x1 - x0) / 3
-        if k == 0:
-            b.append(f'<circle class="pulse" cx="{x}" cy="{ly}" r="14" fill="none" stroke="{RED}"/>')
-        b.append(f'<circle cx="{x}" cy="{ly}" r="6" fill="{RED if k == 0 else BG}" stroke="{RED if k in (0, 3) else LINE2}" stroke-width="2"/>')
-        anchor = "start" if k == 0 else "end" if k == 3 else "middle"
-        tx = x - 6 if k == 0 else x + 6 if k == 3 else x
-        b.append(t(tx, 128, f"0{k+1}", 10, fill=RED, weight="bold", anchor=anchor))
-        b.append(t(tx, 148, a, 9.5, fill=TEXT, weight="bold", anchor=anchor, ls=1))
-        b.append(t(tx, 168, s, 11.5, SERIF, BODY, anchor=anchor, italic=True))
-        if tag:
-            b.append(t(x, ly - 18, tag, 8.5, fill=MUTED, anchor="middle", ls=1.5))
-    css = (".pulse{transform-box:fill-box;transform-origin:center;animation:p 2s ease-out infinite}"
-           "@keyframes p{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.4);opacity:0}}")
-    write("trajectory.svg", svg(W, H, "".join(b), css))
-
-
 # ───────────────────────────── ACTIVITY (space shooter) ─────────────────────────────
 def contributions():
     tok = os.environ.get("GITHUB_TOKEN")
@@ -440,5 +412,5 @@ if __name__ == "__main__":
     head("head-activity.svg", "CONTRIBUTION ACTIVITY", f"@{LOGIN}")
     for i, r in enumerate(REPOS):
         card(i, r)
-    about(); arch(); stack(); trajectory(); activity()
+    about(); arch(); stack(); activity()
     print("wrote", sorted(os.listdir(OUT)))
