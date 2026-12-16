@@ -12,9 +12,6 @@
   <a href="https://github.com/sanjayofficialworks-ai"><img src="assets/pill-handle.svg" height="36" alt="GitHub @sanjayofficialworks-ai" /></a>
   <a href="https://www.linkedin.com/in/sanjay-gangadharam-s/"><img src="assets/pill-linkedin.svg" height="36" alt="LinkedIn — in/sanjay-gangadharam-s" /></a>
   <a href="mailto:sanjayofficialworks@gmail.com"><img src="assets/pill-email.svg" height="36" alt="Email Sanjay" /></a>
-</p>
-<p align="left">
-  <a href="https://github.com/sanjayofficialworks-ai/CacheForge"><img src="assets/pill-featured.svg" height="36" alt="CacheForge — in-memory cache" /></a>
   <a href="https://github.com/sanjayofficialworks-ai?tab=repositories"><img src="assets/pill-repos.svg" height="36" alt="8 Repositories" /></a>
 </p>
 
@@ -35,9 +32,9 @@
 
 <img src="assets/head-arch.svg" width="100%" alt="Systems and instruments" />
 
-<img src="assets/architecture.svg" width="100%" alt="Inside the repositories: CacheForge request path (client → HTTP API → thread-safe cache engine → LRU/TTL store, in Docker) and the predictive-maintenance ML pipeline (sensor data → preprocess → features → imbalance-aware classifier → cross-validation)." />
+<img src="assets/architecture.svg" width="100%" alt="Inside the repositories: CacheForge request path (client → Flask REST API → cache engine → locked LRU/TTL storage, in Docker) and the predictive-maintenance ML pipeline (sensor data → preprocess → features → imbalance-aware classifier → cross-validation)." />
 
-<img src="assets/stack.svg" width="100%" alt="Stack: Python, C, SQL, FastAPI, Flask, Pydantic, SQLAlchemy, Pandas, Polars, NumPy, DuckDB, DataFusion, Delta Lake, PostgreSQL, MySQL, Redis, Qdrant, ArangoDB, LangChain, scikit-learn, GCP, AWS, Docker, Kubernetes, OpenObserve." />
+<img src="assets/stack.svg" width="100%" alt="Stack used across the repositories: Python, SQL, Flask, REST APIs, pytest, Pandas, NumPy, scikit-learn, imbalanced-learn, Matplotlib, Seaborn, Jupyter, ZenML, MLflow, AWS, GCP, Docker, Kubernetes." />
 
 <img src="assets/head-activity.svg" width="100%" alt="Contribution activity" />
 

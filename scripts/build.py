@@ -32,13 +32,12 @@ REPOS = [
          desc="End-to-end ML pipeline that predicts house sale prices on the Ames Housing "
               "dataset, orchestrated with ZenML and tracked in MLflow."),
 ]
-STACK = [
-    ("LANGUAGES", ["Python", "C", "SQL"]),
-    ("BACKEND", ["FastAPI", "Flask", "Pydantic", "SQLAlchemy", "REST", "Microservices"]),
-    ("DATA ENGINES", ["Pandas", "Polars", "NumPy", "DuckDB", "DataFusion", "Delta Lake"]),
-    ("STORES", ["PostgreSQL", "MySQL", "Redis", "Qdrant", "ArangoDB"]),
-    ("AI / RAG", ["LangChain", "scikit-learn", "BM25", "TF-IDF", "RRF", "Cross-encoders", "RAGAS"]),
-    ("INFRA", ["GCP", "Cloud Run", "AWS", "Docker", "Kubernetes", "OpenObserve"]),
+STACK = [  # only what the repositories use, plus SQL and cloud/infra
+    ("LANGUAGES", ["Python", "SQL"]),
+    ("BACKEND", ["Flask", "REST APIs", "pytest"]),
+    ("DATA & ML", ["Pandas", "NumPy", "scikit-learn", "imbalanced-learn", "Matplotlib", "Seaborn", "Jupyter"]),
+    ("MLOPS", ["ZenML", "MLflow"]),
+    ("CLOUD & INFRA", ["AWS", "GCP", "Docker", "Kubernetes"]),
 ]
 # ──────────────────────────────────────────────────────────────────
 
@@ -112,7 +111,7 @@ def hero():
     b.append(t(40, 284, "AI ENGINEERING · ML ENGINEERING · FORWARD DEPLOYED ENGINEERING",
                9, fill=MUTED, ls=1.2))
     b.append(f'<line x1="40" y1="304" x2="528" y2="304" stroke="{LINE}"/>')
-    b.append(t(40, 326, "COLOPHON · Python · C · FastAPI · DuckDB · Qdrant · Docker · GCP",
+    b.append(t(40, 326, "COLOPHON · Python · Flask · scikit-learn · ZenML · MLflow · Docker",
                9.5, fill=MUTED, ls=0.6))
     # FIG. 1 — causal self-attention map
     fx, fy, n, c = 404, 82, 8, 13
@@ -132,7 +131,7 @@ def hero():
     # right spec table
     b.append(f'<line x1="548" y1="74" x2="548" y2="334" stroke="{LINE}"/>')
     rows = [("AUTHOR", "Sanjay Gangadharam"), ("DISCIPLINE", "AI · ML · FDE"),
-            ("PRIMARY STACK", "Python · C"), ("REPOSITORIES", STATS["repos"]),
+            ("PRIMARY STACK", "Python"), ("REPOSITORIES", STATS["repos"]),
             ("STARS EARNED", STATS["stars"]), ("DISPATCH", f"@{LOGIN}")]
     for i, (k, v) in enumerate(rows):
         y = 96 + i * 42
@@ -261,11 +260,11 @@ def arch():
     b.append(t(812, 66, "CONTAINERIZED · DOCKER", 8.5, fill=MUTED, anchor="end", ls=1.3))
     b.append(f'<rect x="196" y="76" width="624" height="76" rx="8" fill="none" stroke="#6ea8fe" '
              f'stroke-opacity="0.45" stroke-dasharray="5 4"/>')
-    cf = [(28, 150, "CLIENT", "HTTP requests"), (206, 170, "HTTP API", "GET · SET · DELETE"),
-          (404, 190, "CACHE ENGINE", "locks · thread-safe ops"),
-          (622, 188, "STORE", "LRU eviction · TTL")]
+    cf = [(28, 150, "CLIENT", "web console · HTTP"), (206, 170, "REST API", "Flask routes"),
+          (404, 190, "CACHE ENGINE", "get · set · delete"),
+          (622, 188, "STORAGE", "lock · LRU · TTL")]
     for x, w, ti, su in cf:
-        b.append(box(x, 86, w, 56, ti, su, accent="#6ea8fe" if ti == "CACHE ENGINE" else LINE2))
+        b.append(box(x, 86, w, 56, ti, su, accent="#6ea8fe" if ti == "STORAGE" else LINE2))
     for (x, w, *_), (nx, *_) in zip(cf, cf[1:]):
         b.append(arrow(x + w, 114, nx - 2, 114))
     # predictive-maintenance pipeline
@@ -404,7 +403,6 @@ if __name__ == "__main__":
     pill("pill-handle.svg", f"@{LOGIN}", True)
     contact_pill("pill-linkedin.svg", f"in/{LINKEDIN}", "linkedin")
     contact_pill("pill-email.svg", "Email me", "mail")
-    pill("pill-featured.svg", "CacheForge · in-memory cache")
     pill("pill-repos.svg", f'{STATS["repos"].split()[0]} Repositories')
     head("head-notes.svg", "FIELD NOTES", "§ 01 · WHO IS BUILDING THIS")
     head("head-repos.svg", "SELECTED REPOSITORIES", "04 VERIFIED REPOS")
