@@ -29,12 +29,15 @@
   <a href="https://github.com/sanjayofficialworks-ai/Energy-Load-Forecasting-Using-Machine-Learning"><img src="assets/repo-3.svg" width="49%" alt="Energy-Load-Forecasting-Using-Machine-Learning" /></a>
   <a href="https://github.com/sanjayofficialworks-ai/hpp"><img src="assets/repo-4.svg" width="49%" alt="hpp" /></a>
 </p>
+<p align="center">
+  <a href="https://github.com/sanjayofficialworks-ai/sentiment-analysis"><img src="assets/repo-5.svg" width="49%" alt="sentiment-analysis" /></a>
+</p>
 
 <img src="assets/head-arch.svg" width="100%" alt="Systems and instruments" />
 
 <img src="assets/architecture.svg" width="100%" alt="Inside the repositories: CacheForge request path (client → Flask REST API → cache engine → locked LRU/TTL storage, in Docker) and the predictive-maintenance ML pipeline (sensor data → preprocess → features → imbalance-aware classifier → cross-validation)." />
 
-<img src="assets/stack.svg" width="100%" alt="Stack used across the repositories: Python, SQL, Flask, REST APIs, pytest, Pandas, NumPy, scikit-learn, XGBoost, imbalanced-learn, Matplotlib, Seaborn, Jupyter, ZenML, MLflow, AWS, GCP, Docker, Kubernetes." />
+<img src="assets/stack.svg" width="100%" alt="Stack used across the repositories: Python, SQL, FastAPI, Flask, Pydantic, REST APIs, pytest, Pandas, NumPy, scikit-learn, XGBoost, imbalanced-learn, Matplotlib, Seaborn, Jupyter, Hugging Face Transformers, FinBERT, ZenML, MLflow, AWS, GCP, Docker, Kubernetes." />
 
 <img src="assets/head-activity.svg" width="100%" alt="Contribution activity" />
 

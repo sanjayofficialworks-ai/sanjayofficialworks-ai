@@ -31,12 +31,16 @@ REPOS = [
          stars=0, forks=0,
          desc="End-to-end ML pipeline that predicts house sale prices on the Ames Housing "
               "dataset, orchestrated with ZenML and tracked in MLflow."),
+    dict(plate="V", lang="Python · NLP", color="#b392f0", name="sentiment-analysis",
+         stars=0, forks=0,
+         desc="Scores recent stock-news headlines with FinBERT, served through a FastAPI "
+              "service that adds live market data and a short impact summary."),
 ]
 STACK = [  # only what the repositories use, plus SQL and cloud/infra
     ("LANGUAGES", ["Python", "SQL"]),
-    ("BACKEND", ["Flask", "REST APIs", "pytest"]),
+    ("BACKEND", ["FastAPI", "Flask", "Pydantic", "REST APIs", "pytest"]),
     ("DATA & ML", ["Pandas", "NumPy", "scikit-learn", "XGBoost", "imbalanced-learn", "Matplotlib", "Seaborn", "Jupyter"]),
-    ("MLOPS", ["ZenML", "MLflow"]),
+    ("NLP & MLOPS", ["Hugging Face Transformers", "FinBERT", "ZenML", "MLflow"]),
     ("CLOUD & INFRA", ["AWS", "GCP", "Docker", "Kubernetes"]),
 ]
 # ──────────────────────────────────────────────────────────────────
@@ -253,7 +257,7 @@ def arch():
     """Architecture drawn only from the repositories themselves."""
     W, H = 840, 290
     b = [panel(W, H),
-         t(28, 34, "PLATE V · INSIDE THE REPOSITORIES", 9, fill=RED, weight="bold", ls=1.5),
+         t(28, 34, "PLATE VI · INSIDE THE REPOSITORIES", 9, fill=RED, weight="bold", ls=1.5),
          t(812, 34, "HOW TWO OF THE PLATES ARE BUILT", 9, fill=MUTED, anchor="end", ls=1.4)]
     # CacheForge request path
     b.append(t(28, 66, "PLATE II · CACHEFORGE — REQUEST PATH", 9, fill="#6ea8fe", weight="bold", ls=1.3))
@@ -286,7 +290,7 @@ def arch():
 def stack():
     W = 840
     b, y = [], 30
-    b.append(t(28, y + 4, "PLATE VI · INSTRUMENTS", 9, fill=RED, weight="bold", ls=1.5))
+    b.append(t(28, y + 4, "PLATE VII · INSTRUMENTS", 9, fill=RED, weight="bold", ls=1.5))
     y += 26
     for cat, items in STACK:
         x = 180
@@ -424,7 +428,7 @@ if __name__ == "__main__":
     contact_pill("pill-email.svg", "Email me", "mail")
     pill("pill-repos.svg", f'{STATS["repos"].split()[0]} Repositories')
     head("head-notes.svg", "FIELD NOTES", "§ 01 · WHO IS BUILDING THIS")
-    head("head-repos.svg", "SELECTED REPOSITORIES", "04 VERIFIED REPOS")
+    head("head-repos.svg", "SELECTED REPOSITORIES", "05 VERIFIED REPOS")
     head("head-arch.svg", "SYSTEMS & INSTRUMENTS", "WHAT I BUILD · WHAT I BUILD IT WITH")
     head("head-activity.svg", "CONTRIBUTION ACTIVITY", f"@{LOGIN}")
     for i, r in enumerate(REPOS):
