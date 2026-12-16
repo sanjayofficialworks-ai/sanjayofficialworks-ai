@@ -6,7 +6,7 @@ With GITHUB_TOKEN set, assets/activity.svg is drawn from your real
 contribution calendar (GitHub GraphQL); without it, a seeded demo grid.
 Edit the CONFIG block below to change text, stats and repositories.
 """
-import json, math, os, random, sys, urllib.request
+import json, math, os, random, sys, urllib.parse, urllib.request
 from xml.sax.saxutils import escape
 
 # ───────────────────────────── CONFIG ─────────────────────────────
@@ -55,13 +55,41 @@ FALLBACK = dict(total=10, stars=4, repos=[
 ARCH_PATH = "profile/architecture.json"
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 CARD_COLORS = ["#6ea8fe", "#e8553f", "#4fbf8f", "#e0a84a"]
-STACK = [  # only what the repositories use, plus SQL and cloud/infra
-    ("LANGUAGES", ["Python", "SQL"]),
-    ("BACKEND", ["FastAPI", "Flask", "Pydantic", "REST APIs", "pytest"]),
-    ("DATA & ML", ["Pandas", "NumPy", "scikit-learn", "XGBoost", "imbalanced-learn", "Matplotlib", "Seaborn", "Jupyter"]),
-    ("NLP & MLOPS", ["Hugging Face Transformers", "FinBERT", "ZenML", "MLflow"]),
-    ("CLOUD & INFRA", ["AWS", "GCP", "Docker", "Kubernetes"]),
-]
+# ── Instruments (tech stack): detected automatically ──
+# The workflow scans the Python code, notebooks and infra files of every repo
+# that passes the card filters, and keeps only the names in KNOWN_IMPORTS /
+# infra checks below. Frontend and other languages are never listed.
+STACK_ORDER = ["LANGUAGES", "BACKEND", "DATA & ML", "AI & NLP", "MLOPS", "CLOUD & INFRA"]
+PINNED = {  # always shown, even if no repo uses them yet
+    "LANGUAGES": ["SQL"],
+    "CLOUD & INFRA": ["AWS", "GCP", "Docker", "Kubernetes"],
+}
+KNOWN_IMPORTS = {  # top-level Python import -> (row, label)
+    "fastapi": ("BACKEND", "FastAPI"), "flask": ("BACKEND", "Flask"), "django": ("BACKEND", "Django"),
+    "pydantic": ("BACKEND", "Pydantic"), "sqlalchemy": ("BACKEND", "SQLAlchemy"),
+    "pytest": ("BACKEND", "pytest"), "celery": ("BACKEND", "Celery"), "redis": ("BACKEND", "Redis"),
+    "psycopg2": ("BACKEND", "PostgreSQL"), "pymysql": ("BACKEND", "MySQL"), "sqlite3": ("LANGUAGES", "SQL"),
+    "pandas": ("DATA & ML", "Pandas"), "numpy": ("DATA & ML", "NumPy"), "polars": ("DATA & ML", "Polars"),
+    "duckdb": ("DATA & ML", "DuckDB"), "pyarrow": ("DATA & ML", "PyArrow"), "scipy": ("DATA & ML", "SciPy"),
+    "sklearn": ("DATA & ML", "scikit-learn"), "xgboost": ("DATA & ML", "XGBoost"),
+    "lightgbm": ("DATA & ML", "LightGBM"), "imblearn": ("DATA & ML", "imbalanced-learn"),
+    "statsmodels": ("DATA & ML", "statsmodels"), "matplotlib": ("DATA & ML", "Matplotlib"),
+    "seaborn": ("DATA & ML", "Seaborn"), "plotly": ("DATA & ML", "Plotly"),
+    "transformers": ("AI & NLP", "Hugging Face Transformers"), "torch": ("AI & NLP", "PyTorch"),
+    "tensorflow": ("AI & NLP", "TensorFlow"), "langchain": ("AI & NLP", "LangChain"),
+    "sentence_transformers": ("AI & NLP", "Sentence Transformers"), "openai": ("AI & NLP", "OpenAI API"),
+    "nltk": ("AI & NLP", "NLTK"), "spacy": ("AI & NLP", "spaCy"), "qdrant_client": ("AI & NLP", "Qdrant"),
+    "zenml": ("MLOPS", "ZenML"), "mlflow": ("MLOPS", "MLflow"),
+    "boto3": ("CLOUD & INFRA", "AWS"), "google.cloud": ("CLOUD & INFRA", "GCP"),
+}
+FALLBACK_STACK = {  # used only when GitHub can't be reached
+    "LANGUAGES": ["Python", "SQL"],
+    "BACKEND": ["FastAPI", "Flask", "Pydantic", "pytest"],
+    "DATA & ML": ["Pandas", "NumPy", "scikit-learn", "XGBoost", "imbalanced-learn", "Matplotlib", "Seaborn", "Jupyter"],
+    "AI & NLP": ["Hugging Face Transformers"],
+    "MLOPS": ["ZenML", "MLflow"],
+    "CLOUD & INFRA": ["AWS", "GCP", "Docker", "Kubernetes"],
+}
 # ──────────────────────────────────────────────────────────────────
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
@@ -137,7 +165,10 @@ def hero():
     b.append(t(40, 284, "AI ENGINEERING · ML ENGINEERING · FORWARD DEPLOYED ENGINEERING",
                9, fill=MUTED, ls=1.2))
     b.append(f'<line x1="40" y1="304" x2="528" y2="304" stroke="{LINE}"/>')
-    b.append(t(40, 326, "COLOPHON · Python · Flask · scikit-learn · ZenML · MLflow · Docker",
+    basic = {"Matplotlib", "Seaborn", "Jupyter", "NumPy", "Pandas", "Pydantic"}  # too generic to headline
+    colo = ["Python"] + [next((i for i in items if i not in basic), items[0])
+                         for row, items in STACK if row != "LANGUAGES" and items][:5]
+    b.append(t(40, 326, "COLOPHON · " + " · ".join(colo),
                9.5, fill=MUTED, ls=0.6))
     # FIG. 1 — causal self-attention map
     fx, fy, n, c = 404, 82, 8, 13
@@ -211,6 +242,8 @@ def head(name, title, right):
 
 # ───────────────────────────── PROJECTS (from GitHub) ─────────────────────────────
 ROMAN = ["I", "II", "III", "IV", "V", "VI"]
+SCAN = []  # every repo that passes the filters (for the stack scan)
+STACK = []  # filled in at build time
 
 
 def gh_json(url, token=None):
@@ -255,7 +288,9 @@ def pick_projects():
     if live:
         STATS["repos"] = f"{len(repos)} Public"
         STATS["stars"] = f"{sum(r['stars'] for r in repos if not r['fork'])} Total"
-        chosen = sorted(filter(wanted, repos), key=lambda r: r["pushed"], reverse=True)[:CARD_COUNT]
+        eligible = sorted(filter(wanted, repos), key=lambda r: r["pushed"], reverse=True)
+        chosen = eligible[:CARD_COUNT]
+        SCAN.extend(eligible)
     else:
         STATS["repos"] = f"{FALLBACK['total']} Public"
         STATS["stars"] = f"{FALLBACK['stars']} Total"
@@ -272,6 +307,125 @@ def pick_projects():
                         desc=o.get("desc", r.get("desc") or "No description yet."),
                         branch=r.get("branch", "main")))
     return out, live
+
+
+import re as _re
+_IMPORT = _re.compile(r"^\s*(?:from|import)\s+([A-Za-z_][\w.]*)", _re.M)
+
+
+def _imports(text):
+    out = set()
+    for m in _IMPORT.findall(text):
+        out.add("google.cloud" if m.startswith("google.cloud") else m.split(".")[0])
+    return out
+
+
+def scan_files(files):
+    """files: list of (path, text-or-None). Returns {row: set(labels)}."""
+    found = {}
+
+    def add(row, label):
+        found.setdefault(row, set()).add(label)
+    for path, text in files:
+        low = path.lower()
+        name = low.rsplit("/", 1)[-1]
+        if low.endswith(".py"):
+            add("LANGUAGES", "Python")
+        if low.endswith(".ipynb"):
+            add("LANGUAGES", "Python"); add("DATA & ML", "Jupyter")
+            try:
+                text = "\n".join("".join(c.get("source", "")) for c in json.loads(text or "{}").get("cells", [])
+                                 if c.get("cell_type") == "code")
+            except Exception:
+                text = ""
+        if low.endswith(".sql"):
+            add("LANGUAGES", "SQL")
+        if name == "dockerfile" or name.startswith("dockerfile."):
+            add("CLOUD & INFRA", "Docker")
+        if name in ("docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml"):
+            add("CLOUD & INFRA", "Docker")
+        if low.endswith((".yml", ".yaml")) and text and _re.search(r"^kind:\s*(Deployment|Service|StatefulSet)", text, _re.M):
+            add("CLOUD & INFRA", "Kubernetes")
+        if name in ("cloudbuild.yaml", "app.yaml") or "/.gcloud" in low:
+            add("CLOUD & INFRA", "GCP")
+        if low.endswith((".py", ".ipynb")) and text:
+            for mod in _imports(text):
+                if mod in KNOWN_IMPORTS:
+                    add(*KNOWN_IMPORTS[mod])
+    return found
+
+
+def _raw(repo, branch, path):
+    url = f"https://raw.githubusercontent.com/{LOGIN}/{repo}/{branch}/{urllib.parse.quote(path)}"
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "readme-builder"}),
+                                timeout=20) as r:
+        return r.read(400_000).decode("utf-8", "replace")
+
+
+def detect_stack(repos):
+    """Merge what every repo actually uses, plus PINNED. None if nothing could be read."""
+    local = os.environ.get("STACK_DIRS")  # for local testing: colon-separated clone paths
+    tok = os.environ.get("GITHUB_TOKEN")
+    merged, scanned, uses = {}, 0, {}
+    if local:
+        jobs = []
+        for d in local.split(":"):
+            files = []
+            for root, dirs, fs in os.walk(d):
+                dirs[:] = [x for x in dirs if x not in (".git", "node_modules", ".venv", "venv")]
+                for f in fs:
+                    pth = os.path.join(root, f)
+                    rel = os.path.relpath(pth, d)
+                    txt = None
+                    if rel.lower().endswith((".py", ".ipynb", ".yml", ".yaml")):
+                        txt = open(pth, encoding="utf-8", errors="replace").read()
+                    files.append((rel, txt))
+            jobs.append(files)
+    elif tok and repos:
+        jobs = []
+        for r in repos:
+            try:
+                tree = gh_json(f"https://api.github.com/repos/{LOGIN}/{r['name']}/git/trees/"
+                               f"{r['branch']}?recursive=1", tok).get("tree", [])
+            except Exception as e:
+                print("tree failed:", r["name"], e, file=sys.stderr)
+                continue
+            files, fetched = [], 0
+            for node in tree:
+                pth = node.get("path", "")
+                if node.get("type") != "blob" or any(x in pth for x in ("node_modules/", ".venv/", "venv/")):
+                    continue
+                txt = None
+                if pth.lower().endswith((".py", ".ipynb", ".yml", ".yaml")) and fetched < 80 \
+                        and node.get("size", 0) < 2_000_000:
+                    try:
+                        txt = _raw(r["name"], r["branch"], pth); fetched += 1
+                    except Exception:
+                        txt = None
+                files.append((pth, txt))
+            jobs.append(files)
+    else:
+        return None
+    for files in jobs:
+        scanned += 1
+        for row, labels in scan_files(files).items():
+            merged.setdefault(row, set()).update(labels)
+            for lb in labels:
+                uses[lb] = uses.get(lb, 0) + 1  # how many repos use it
+    if not scanned:
+        return None
+    for row, labels in PINNED.items():
+        merged.setdefault(row, set()).update(labels)
+    first = {"LANGUAGES": ["Python", "SQL"]}
+    out = []
+    for row in STACK_ORDER:
+        items = merged.get(row)
+        if not items:
+            continue
+        lead = [x for x in first.get(row, []) if x in items]
+        rest = sorted(items - set(lead), key=lambda x: (-uses.get(x, 0), x.lower()))
+        out.append((row, lead + rest))
+    return out
 
 
 def card(i, r):
@@ -657,6 +811,7 @@ def activity():
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     projects, live = pick_projects()
+    STACK[:] = detect_stack(SCAN) or [(k, v) for k, v in FALLBACK_STACK.items()]
     hero()
     pill("pill-handle.svg", f"@{LOGIN}", True)
     contact_pill("pill-linkedin.svg", f"in/{LINKEDIN}", "linkedin")
@@ -687,4 +842,4 @@ if __name__ == "__main__":
     about(); stack(); activity()
     with open(os.path.join(OUT, "..", "README.md"), "w", encoding="utf-8") as f:
         f.write(readme(projects, spec, oss_data))
-    print("projects:", [p["url"] for p in projects], "| live:", live, "| diagram:", bool(spec), "| PRs:", (oss_data or {}).get("total"))
+    print("projects:", [p["url"] for p in projects], "| live:", live, "| diagram:", bool(spec), "| PRs:", (oss_data or {}).get("total"), "| stack:", STACK)
