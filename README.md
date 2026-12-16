@@ -7,11 +7,11 @@
   </a>
 </p>
 
-<!-- CONTACT — replace YOUR_EMAIL@example.com with your address -->
+<!-- CONTACT -->
 <p align="left">
   <a href="https://github.com/sanjayofficialworks-ai"><img src="assets/pill-handle.svg" height="36" alt="GitHub @sanjayofficialworks-ai" /></a>
   <a href="https://www.linkedin.com/in/sanjay-gangadharam-s/"><img src="assets/pill-linkedin.svg" height="36" alt="LinkedIn — in/sanjay-gangadharam-s" /></a>
-  <a href="mailto:YOUR_EMAIL@example.com"><img src="assets/pill-email.svg" height="36" alt="Email Sanjay" /></a>
+  <a href="mailto:sanjayofficialworks@gmail.com"><img src="assets/pill-email.svg" height="36" alt="Email Sanjay" /></a>
 </p>
 <p align="left">
   <a href="https://github.com/sanjayofficialworks-ai/CacheForge"><img src="assets/pill-featured.svg" height="36" alt="CacheForge — in-memory cache" /></a>
