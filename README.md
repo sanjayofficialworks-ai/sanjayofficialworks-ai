@@ -32,6 +32,10 @@
 
 <img src="assets/architecture.svg" width="100%" alt="CacheForge architecture: Client → REST API → Cache engine → Storage" />
 
+<img src="assets/head-oss.svg" width="100%" alt="Open-source contributions" />
+
+<a href="https://github.com/search?q=author%3Asanjayofficialworks-ai+type%3Apr+-user%3Asanjayofficialworks-ai&type=pullrequests"><img src="assets/oss.svg" width="100%" alt="1 pull requests to open-source projects, including stickerdaniel/linkedin-mcp-server" /></a>
+
 <img src="assets/head-arch.svg" width="100%" alt="Instruments" />
 
 <img src="assets/stack.svg" width="100%" alt="Stack used across the repositories: Python, SQL, FastAPI, Flask, Pydantic, REST APIs, pytest, Pandas, NumPy, scikit-learn, XGBoost, imbalanced-learn, Matplotlib, Seaborn, Jupyter, Hugging Face Transformers, FinBERT, ZenML, MLflow, AWS, GCP, Docker, Kubernetes." />
