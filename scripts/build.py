@@ -12,26 +12,47 @@ from xml.sax.saxutils import escape
 # ───────────────────────────── CONFIG ─────────────────────────────
 LOGIN = "sanjayofficialworks-ai"
 LINKEDIN = "sanjay-gangadharam-s"
+EMAIL = "sanjayofficialworks@gmail.com"
 NAME_1, NAME_2 = "Sanjay", "Gangadharam"
-STATS = {"repos": "10 Public", "stars": "4 Total"}
-REPOS = [  # the four most recently updated projects, newest first
-    dict(plate="I", lang="Python · Caching", color="#6ea8fe", name="CacheForge",
-         url="CacheForge", stars=1, forks=0,
-         desc="A Redis-inspired in-memory cache built from scratch: TTL expiration, LRU "
-              "eviction, thread-safe operations, a Flask REST API and Docker deployment."),
-    dict(plate="II", lang="Jupyter Notebook", color="#e8553f", name="predictive-maintance",
-         url="predictive-maintance", stars=3, forks=1,
-         desc="Predicts machine failure from live sensor readings (temperature, speed, "
-              "torque, tool wear) so factories can fix equipment before it breaks."),
-    dict(plate="III", lang="Python", color="#4fbf8f", name="Energy-Load-Forecasting",
-         url="Energy-Load-Forecasting-Using-Machine-Learning", stars=0, forks=0,
-         desc="Forecasts hourly electricity demand for the PJM East region with XGBoost, "
-              "using calendar features (hour, day, month) and evaluated by RMSE."),
-    dict(plate="IV", lang="Python", color="#e0a84a", name="hpp",
-         url="hpp", stars=0, forks=0,
-         desc="End-to-end ML pipeline that predicts house sale prices on the Ames Housing "
-              "dataset, orchestrated with ZenML and tracked in MLflow."),
-]
+# ── Project cards: picked automatically ──
+# The workflow reads your public repos and shows the 4 most recently pushed,
+# skipping forks, this profile repo, archived repos and the filters below.
+CARD_COUNT = 4
+SKIP_REPOS = {LOGIN}                      # never show these by name
+SKIP_TOPICS = {"blockchain", "ethereum", "solidity", "web3", "smart-contracts"}
+SKIP_LANGUAGES = {"Solidity"}
+FRONTEND_LANGUAGES = {"HTML", "CSS", "JavaScript", "TypeScript", "Vue", "Svelte", "SCSS"}
+# A frontend-language repo is still shown if it has one of these topics.
+BACKEND_TOPICS = {"python", "backend", "api", "rest-api", "flask", "fastapi",
+                  "machine-learning", "ml", "ai", "data", "mlops"}
+# Optional per-repo tweaks (shorter title, better wording, language label).
+OVERRIDES = {
+    "CacheForge": dict(lang="Python",
+        desc="A Redis-inspired in-memory cache built from scratch: TTL expiration, LRU "
+             "eviction, thread-safe operations, a Flask REST API and Docker deployment."),
+    "predictive-maintance": dict(
+        desc="Predicts machine failure from live sensor readings (temperature, speed, "
+             "torque, tool wear) so factories can fix equipment before it breaks."),
+    "Energy-Load-Forecasting-Using-Machine-Learning": dict(title="Energy-Load-Forecasting",
+        desc="Forecasts hourly electricity demand for the PJM East region with XGBoost, "
+             "using calendar features (hour, day, month) and evaluated by RMSE."),
+    "hpp": dict(desc="End-to-end ML pipeline that predicts house sale prices on the Ames "
+                     "Housing dataset, orchestrated with ZenML and tracked in MLflow."),
+    "sentiment-analysis": dict(lang="Python",
+        desc="Scores recent stock-news headlines with FinBERT, served through a FastAPI "
+             "service that adds live market data and a short impact summary."),
+}
+# Used only when GitHub can't be reached (e.g. running the script locally).
+FALLBACK = dict(total=10, stars=4, repos=[
+    dict(name="CacheForge", language="JavaScript", stars=1, forks=0, branch="main"),
+    dict(name="predictive-maintance", language="Jupyter Notebook", stars=3, forks=1, branch="main"),
+    dict(name="Energy-Load-Forecasting-Using-Machine-Learning", language="Python", stars=0, forks=0, branch="main"),
+    dict(name="hpp", language="Python", stars=0, forks=0, branch="main"),
+])
+# ── Architecture diagram for the newest project ──
+# Shown only when the newest card's repo has this file on its default branch.
+ARCH_PATH = "profile/architecture.json"
+CARD_COLORS = ["#6ea8fe", "#e8553f", "#4fbf8f", "#e0a84a"]
 STACK = [  # only what the repositories use, plus SQL and cloud/infra
     ("LANGUAGES", ["Python", "SQL"]),
     ("BACKEND", ["FastAPI", "Flask", "Pydantic", "REST APIs", "pytest"]),
@@ -87,6 +108,9 @@ def panel(w, h, r=8):
 def write(name, data):
     with open(os.path.join(OUT, name), "w", encoding="utf-8") as f:
         f.write(data)
+
+
+STATS = {"repos": "", "stars": ""}  # filled in from GitHub at build time
 
 
 # ───────────────────────────── HERO ─────────────────────────────
@@ -183,21 +207,202 @@ def head(name, title, right):
     write(name, svg(W, H, "".join(b)))
 
 
-# ───────────────────────────── REPO CARDS ─────────────────────────────
+# ───────────────────────────── PROJECTS (from GitHub) ─────────────────────────────
+ROMAN = ["I", "II", "III", "IV", "V", "VI"]
+
+
+def gh_json(url, token=None):
+    headers = {"User-Agent": "readme-builder", "Accept": "application/vnd.github+json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=20) as r:
+        return json.load(r)
+
+
+def fetch_repos():
+    """All public repos owned by LOGIN, or None if GitHub can't be reached."""
+    tok = os.environ.get("GITHUB_TOKEN")
+    if not tok:
+        return None
+    try:
+        data = gh_json(f"https://api.github.com/users/{LOGIN}/repos?per_page=100&type=owner&sort=pushed", tok)
+    except Exception as e:
+        print("repo list failed:", e, file=sys.stderr)
+        return None
+    return [dict(name=r["name"], language=r.get("language") or "", stars=r["stargazers_count"],
+                 forks=r["forks_count"], fork=r["fork"], archived=r.get("archived", False),
+                 topics=set(r.get("topics") or []), desc=r.get("description") or "",
+                 pushed=r.get("pushed_at") or "", branch=r.get("default_branch") or "main")
+            for r in data]
+
+
+def wanted(r):
+    if r.get("fork") or r.get("archived") or r["name"] in SKIP_REPOS:
+        return False
+    topics = r.get("topics", set())
+    if topics & SKIP_TOPICS or r["language"] in SKIP_LANGUAGES:
+        return False
+    if r["language"] in FRONTEND_LANGUAGES and not (topics & BACKEND_TOPICS) and r["name"] not in OVERRIDES:
+        return False
+    return True
+
+
+def pick_projects():
+    repos = fetch_repos()
+    live = repos is not None
+    if live:
+        STATS["repos"] = f"{len(repos)} Public"
+        STATS["stars"] = f"{sum(r['stars'] for r in repos if not r['fork'])} Total"
+        chosen = sorted(filter(wanted, repos), key=lambda r: r["pushed"], reverse=True)[:CARD_COUNT]
+    else:
+        STATS["repos"] = f"{FALLBACK['total']} Public"
+        STATS["stars"] = f"{FALLBACK['stars']} Total"
+        chosen = FALLBACK["repos"]
+    out = []
+    for i, r in enumerate(chosen):
+        o = OVERRIDES.get(r["name"], {})
+        title = o.get("title", r["name"])
+        if len(title) > 30:
+            title = title[:29] + "…"
+        lang = o.get("lang", r["language"] or "Code")
+        out.append(dict(plate=ROMAN[i], color=CARD_COLORS[i % len(CARD_COLORS)], url=r["name"],
+                        name=title, lang=lang, stars=r["stars"], forks=r["forks"],
+                        desc=o.get("desc", r.get("desc") or "No description yet."),
+                        branch=r.get("branch", "main")))
+    return out, live
+
+
 def card(i, r):
     W, H = 412, 214
+    desc = wrap(r["desc"], W - 44, 12.5, 0.5)
+    if len(desc) > 4:
+        desc = desc[:4]
+        desc[3] = desc[3].rstrip(".,;: ") + "…"
     b = [panel(W, H),
          f'<path d="M8 0.5 H{W-8} A7.5 7.5 0 0 1 {W-0.5} 8 V3 H0.5 V8 A7.5 7.5 0 0 1 8 0.5Z" fill="{r["color"]}"/>',
          f'<rect x="0.5" y="0.5" width="{W-1}" height="3" fill="{r["color"]}"/>',
          t(22, 34, f'PLATE {r["plate"]} · {r["lang"].upper()}', 9, fill=r["color"], weight="bold", ls=1.4),
          t(W - 22, 34, f'★ {r["stars"]}', 10, fill=MUTED, anchor="end"),
-         t(22, 70, r["name"], 21 if len(r["name"]) < 22 else 18, SERIF, TEXT, "bold")]
-    b.append(lines(22, 100, wrap(r["desc"], W - 44, 12.5, 0.5)[:4], 12.5, 19, fam=SANS, fill=BODY))
-    b.append(f'<line x1="22" y1="180" x2="{W-22}" y2="180" stroke="{LINE}"/>')
-    lang = r["lang"].split(" · ")[0]
-    b.append(t(22, 199, f'{lang} · ★ {r["stars"]} · Forks {r["forks"]} · OSS', 9.5, fill=MUTED))
-    b.append(t(W - 22, 199, "VIEW →", 9.5, fill=r["color"], weight="bold", anchor="end", ls=1))
+         t(22, 70, r["name"], 21 if len(r["name"]) < 22 else 18, SERIF, TEXT, "bold"),
+         lines(22, 100, desc, 12.5, 19, fam=SANS, fill=BODY),
+         f'<line x1="22" y1="180" x2="{W-22}" y2="180" stroke="{LINE}"/>',
+         t(22, 199, f'{r["lang"]} · ★ {r["stars"]} · Forks {r["forks"]} · OSS', 9.5, fill=MUTED),
+         t(W - 22, 199, "VIEW →", 9.5, fill=r["color"], weight="bold", anchor="end", ls=1)]
     write(f"repo-{i+1}.svg", svg(W, H, "".join(b)))
+
+
+# ───────────────────────────── ARCHITECTURE (newest project only) ─────────────────────────────
+def load_architecture(project):
+    """Reads ARCH_PATH from the newest project's repo; None when it has none."""
+    local = os.environ.get("ARCH_FILE")  # for trying a diagram out locally
+    try:
+        if local:
+            with open(local, encoding="utf-8") as f:
+                spec = json.load(f)
+        else:
+            url = (f"https://raw.githubusercontent.com/{LOGIN}/{project['url']}/"
+                   f"{project['branch']}/{ARCH_PATH}")
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "readme-builder"}),
+                                        timeout=20) as r:
+                spec = json.load(r)
+    except Exception:
+        return None
+    steps = [st for st in spec.get("steps", []) if isinstance(st, dict) and st.get("name")][:6]
+    return dict(spec, steps=steps) if len(steps) >= 2 else None
+
+
+def architecture(project, spec):
+    W, H = 840, 200
+    col = project["color"]
+    steps = spec["steps"]
+    n, gap = len(steps), 22
+    bw = (W - 56 - gap * (n - 1)) / n
+    title = str(spec.get("title", "Architecture"))[:48]
+    b = [panel(W, H),
+         t(28, 34, f'PLATE {project["plate"]} · {project["name"].upper()} — {title.upper()}', 9,
+           fill=col, weight="bold", ls=1.4),
+         t(812, 34, "NEWEST PROJECT · FROM ITS REPO", 9, fill=MUTED, anchor="end", ls=1.4)]
+    xs = [28 + k * (bw + gap) for k in range(n)]
+    grp = spec.get("group")
+    if isinstance(grp, dict):
+        try:
+            g0, g1 = max(0, int(grp.get("from", 0))), min(n - 1, int(grp.get("to", n - 1)))
+            if g0 <= g1:
+                b.append(f'<rect x="{xs[g0]-10:.1f}" y="70" width="{xs[g1]+bw-xs[g0]+20:.1f}" height="100" '
+                         f'rx="8" fill="none" stroke="{col}" stroke-opacity="0.45" stroke-dasharray="5 4"/>')
+                b.append(t(xs[g1] + bw + 6, 186, str(grp.get("label", ""))[:40].upper(), 8.5,
+                           fill=MUTED, anchor="end", ls=1.3))
+        except (TypeError, ValueError):
+            pass
+    maxc = int((bw - 24) / 6.1)
+    for k, st in enumerate(steps):
+        x = xs[k]
+        name = str(st["name"])[:maxc].upper()
+        detail = str(st.get("detail", ""))
+        detail = detail if len(detail) <= maxc + 4 else detail[:maxc + 3] + "…"
+        accent = col if st.get("highlight") else LINE2
+        b.append(f'<rect x="{x:.1f}" y="88" width="{bw:.1f}" height="64" rx="6" fill="{BG}" stroke="{accent}"/>')
+        b.append(t(round(x + 14, 1), 114, name, 9.5, fill=TEXT, weight="bold", ls=1.3))
+        b.append(t(round(x + 14, 1), 134, detail, 11, SANS, BODY))
+        if k:
+            x1, x2 = xs[k - 1] + bw, x - 2
+            b.append(f'<line class="flow" x1="{x1:.1f}" y1="120" x2="{x2:.1f}" y2="120" stroke="{col}" '
+                     f'stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="{x2:.1f}" cy="120" r="2.5" fill="{col}"/>')
+    css = ".flow{animation:f 1s linear infinite}@keyframes f{to{stroke-dashoffset:-8}}"
+    write("architecture.svg", svg(W, H, "".join(b), css))
+
+
+# ───────────────────────────── README.md ─────────────────────────────
+def readme(projects, spec):
+    def a(s):
+        return escape(s, {'"': "&quot;"})
+    u = f"https://github.com/{LOGIN}"
+    cards = ""
+    for k in range(0, len(projects), 2):
+        cards += '<p align="center">\n'
+        for i in range(k, min(k + 2, len(projects))):
+            p = projects[i]
+            cards += (f'  <a href="{u}/{a(p["url"])}"><img src="assets/repo-{i+1}.svg" width="49%" '
+                      f'alt="{a(p["name"])} — {a(p["desc"])}" /></a>\n')
+        cards += "</p>\n"
+    arch = ""
+    if spec:
+        steps = " → ".join(str(s_["name"]) for s_ in spec["steps"])
+        arch = (f'\n<img src="assets/architecture.svg" width="100%" '
+                f'alt="{a(projects[0]["name"])} architecture: {a(steps)}" />\n')
+    stack_alt = ", ".join(i for _, items in STACK for i in items)
+    return f"""<!-- Sanjay Gangadharam · Open-Source Monograph · Edition 2026 -->
+<!-- GENERATED by scripts/build.py — edit that file, not this one. Rebuilt by the workflow. -->
+
+<p align="center">
+  <a href="{u}">
+    <img src="assets/hero.svg" width="100%" alt="Sanjay Gangadharam — AI, ML & forward deployed engineer building inference, retrieval and data infrastructure that holds up under load." />
+  </a>
+</p>
+
+<!-- CONTACT -->
+<p align="left">
+  <a href="{u}"><img src="assets/pill-handle.svg" height="36" alt="GitHub @{LOGIN}" /></a>
+  <a href="https://www.linkedin.com/in/{LINKEDIN}/"><img src="assets/pill-linkedin.svg" height="36" alt="LinkedIn — in/{LINKEDIN}" /></a>
+  <a href="mailto:{EMAIL}"><img src="assets/pill-email.svg" height="36" alt="Email Sanjay" /></a>
+  <a href="{u}?tab=repositories"><img src="assets/pill-repos.svg" height="36" alt="{STATS['repos'].split()[0]} Repositories" /></a>
+</p>
+
+<img src="assets/head-notes.svg" width="100%" alt="Field notes" />
+
+<img src="assets/about.svg" width="100%" alt="Thesis: not merely AI-powered — computationally efficient, observable, scalable and fault-tolerant. Hands-on experience designing end-to-end RAG architectures focused on retrieval accuracy, contextual relevance, inference latency, semantic caching and reducing hallucinations. Building toward AI Engineer, ML Engineer and Forward Deployed Engineer roles." />
+
+<img src="assets/head-repos.svg" width="100%" alt="Latest projects" />
+
+{cards}{arch}
+<img src="assets/head-arch.svg" width="100%" alt="Instruments" />
+
+<img src="assets/stack.svg" width="100%" alt="Stack used across the repositories: {a(stack_alt)}." />
+
+<img src="assets/head-activity.svg" width="100%" alt="Contribution activity" />
+
+<img src="assets/activity.svg" width="100%" alt="Contribution grid as a space shooter game" />
+"""
 
 
 # ───────────────────────────── FIELD NOTES ─────────────────────────────
@@ -372,16 +577,27 @@ def activity():
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
+    projects, live = pick_projects()
     hero()
     pill("pill-handle.svg", f"@{LOGIN}", True)
     contact_pill("pill-linkedin.svg", f"in/{LINKEDIN}", "linkedin")
     contact_pill("pill-email.svg", "Email me", "mail")
     pill("pill-repos.svg", f'{STATS["repos"].split()[0]} Repositories')
     head("head-notes.svg", "FIELD NOTES", "§ 01 · WHO IS BUILDING THIS")
-    head("head-repos.svg", "SELECTED REPOSITORIES", "04 LATEST PROJECTS")
+    head("head-repos.svg", "LATEST PROJECTS", f"{len(projects):02d} MOST RECENTLY UPDATED")
     head("head-arch.svg", "INSTRUMENTS", "TOOLS USED ACROSS MY REPOSITORIES")
     head("head-activity.svg", "CONTRIBUTION ACTIVITY", f"@{LOGIN}")
-    for i, r in enumerate(REPOS):
+    for f in os.listdir(OUT):  # drop cards from a previous, longer list
+        if f.startswith("repo-") and int(f[5:-4]) > len(projects):
+            os.remove(os.path.join(OUT, f))
+    for i, r in enumerate(projects):
         card(i, r)
+    spec = load_architecture(projects[0]) if projects else None
+    if spec:
+        architecture(projects[0], spec)
+    elif os.path.exists(os.path.join(OUT, "architecture.svg")):
+        os.remove(os.path.join(OUT, "architecture.svg"))
     about(); stack(); activity()
-    print("wrote", sorted(os.listdir(OUT)))
+    with open(os.path.join(OUT, "..", "README.md"), "w", encoding="utf-8") as f:
+        f.write(readme(projects, spec))
+    print("projects:", [p["url"] for p in projects], "| live:", live, "| diagram:", bool(spec))

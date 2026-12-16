@@ -1,0 +1,10 @@
+{
+  "title": "Request path",
+  "steps": [
+    {"name": "Client", "detail": "web console · HTTP"},
+    {"name": "REST API", "detail": "Flask routes"},
+    {"name": "Cache engine", "detail": "get · set · delete"},
+    {"name": "Storage", "detail": "lock · LRU · TTL", "highlight": true}
+  ],
+  "group": {"label": "Docker container", "from": 1, "to": 3}
+}
