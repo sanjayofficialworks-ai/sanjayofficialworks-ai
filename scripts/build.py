@@ -38,7 +38,7 @@ STACK = [
     ("DATA ENGINES", ["Pandas", "Polars", "NumPy", "DuckDB", "DataFusion", "Delta Lake"]),
     ("STORES", ["PostgreSQL", "MySQL", "Redis", "Qdrant", "ArangoDB"]),
     ("AI / RAG", ["LangChain", "scikit-learn", "BM25", "TF-IDF", "RRF", "Cross-encoders", "RAGAS"]),
-    ("INFRA", ["GCP", "Cloud Run", "GCS", "AWS", "Docker", "Kubernetes", "OpenObserve"]),
+    ("INFRA", ["GCP", "Cloud Run", "AWS", "Docker", "Kubernetes", "OpenObserve"]),
 ]
 # ──────────────────────────────────────────────────────────────────
 
@@ -251,21 +251,34 @@ def arrow(x1, y1, x2, y2):
 
 
 def arch():
-    W, H = 840, 318
+    """Architecture drawn only from the repositories themselves."""
+    W, H = 840, 290
     b = [panel(W, H),
-         t(28, 34, "PLATE V · REFERENCE ARCHITECTURE", 9, fill=RED, weight="bold", ls=1.5),
-         t(812, 34, "THE SYSTEM I AM ENGINEERING TOWARD", 9, fill=MUTED, anchor="end", ls=1.4)]
-    b.append(box(28, 92, 110, 60, "CLIENT", "apps · agents"))
-    b.append(box(166, 92, 180, 60, "LLM GATEWAY", "auth · semantic cache", accent=RED))
-    b.append(box(374, 92, 150, 60, "ROUTER", "fallback · orchestration"))
-    b.append(box(552, 62, 260, 60, "RETRIEVAL", "BM25 + dense → RRF → rerank"))
-    b.append(box(552, 134, 260, 60, "SERVING", "KV cache · paged attention · MoE"))
-    b.append(box(28, 222, 496, 64, "DATA PLANE",
-                 "DuckDB · DataFusion · Delta Lake · Qdrant · ArangoDB knowledge graph"))
-    b.append(box(552, 222, 260, 64, "OBSERVABILITY", "OpenObserve · log dedup · cost"))
-    b += [arrow(138, 122, 164, 122), arrow(346, 122, 372, 122),
-          arrow(524, 112, 550, 92), arrow(524, 132, 550, 164),
-          arrow(449, 220, 449, 154), arrow(682, 220, 682, 196)]
+         t(28, 34, "PLATE V · INSIDE THE REPOSITORIES", 9, fill=RED, weight="bold", ls=1.5),
+         t(812, 34, "HOW TWO OF THE PLATES ARE BUILT", 9, fill=MUTED, anchor="end", ls=1.4)]
+    # CacheForge request path
+    b.append(t(28, 66, "PLATE II · CACHEFORGE — REQUEST PATH", 9, fill="#6ea8fe", weight="bold", ls=1.3))
+    b.append(t(812, 66, "CONTAINERIZED · DOCKER", 8.5, fill=MUTED, anchor="end", ls=1.3))
+    b.append(f'<rect x="196" y="76" width="624" height="76" rx="8" fill="none" stroke="#6ea8fe" '
+             f'stroke-opacity="0.45" stroke-dasharray="5 4"/>')
+    cf = [(28, 150, "CLIENT", "HTTP requests"), (206, 170, "HTTP API", "GET · SET · DELETE"),
+          (404, 190, "CACHE ENGINE", "locks · thread-safe ops"),
+          (622, 188, "STORE", "LRU eviction · TTL")]
+    for x, w, ti, su in cf:
+        b.append(box(x, 86, w, 56, ti, su, accent="#6ea8fe" if ti == "CACHE ENGINE" else LINE2))
+    for (x, w, *_), (nx, *_) in zip(cf, cf[1:]):
+        b.append(arrow(x + w, 114, nx - 2, 114))
+    # predictive-maintenance pipeline
+    b.append(t(28, 190, "PLATE I · PREDICTIVE-MAINTENANCE — ML PIPELINE", 9, fill=RED, weight="bold", ls=1.3))
+    pm = [("SENSOR DATA", "temp · torque · wear"), ("PREPROCESS", "nulls · scaling"),
+          ("FEATURES", "engineered signals"), ("CLASSIFIER", "imbalance-aware"),
+          ("EVALUATION", "cross-validation")]
+    bw, gap = 140, 21
+    for k, (ti, su) in enumerate(pm):
+        x = 28 + k * (bw + gap)
+        b.append(box(x, 202, bw, 56, ti, su, accent=RED if ti == "CLASSIFIER" else LINE2))
+        if k:
+            b.append(arrow(x - gap, 230, x - 2, 230))
     css = ".flow{animation:f 1s linear infinite}@keyframes f{to{stroke-dashoffset:-8}}"
     write("architecture.svg", svg(W, H, "".join(b), css))
 
@@ -413,15 +426,6 @@ def activity():
     write("activity.svg", svg(W, H, out, css))
 
 
-def footer():
-    W, H = 840, 64
-    b = [f'<line x1="0" y1="10" x2="{W}" y2="10" stroke="{LINE2}"/>',
-         f'<line x1="0" y1="14" x2="{W}" y2="14" stroke="{LINE2}"/>',
-         t(0, 40, "END OF VOLUME · SET IN GEORGIA & MONO · BUILT BY scripts/build.py", 9, fill=MUTED, ls=1.4),
-         t(W, 40, "github.com/" + LOGIN, 9, fill=RED, anchor="end", ls=1)]
-    write("footer.svg", svg(W, H, "".join(b)))
-
-
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     hero()
@@ -436,5 +440,5 @@ if __name__ == "__main__":
     head("head-activity.svg", "CONTRIBUTION ACTIVITY", f"@{LOGIN}")
     for i, r in enumerate(REPOS):
         card(i, r)
-    about(); arch(); stack(); trajectory(); activity(); footer()
+    about(); arch(); stack(); trajectory(); activity()
     print("wrote", sorted(os.listdir(OUT)))

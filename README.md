@@ -35,7 +35,7 @@
 
 <img src="assets/head-arch.svg" width="100%" alt="Systems and instruments" />
 
-<img src="assets/architecture.svg" width="100%" alt="Reference architecture: client → LLM gateway → router → retrieval (BM25 + dense → RRF → rerank) and serving (KV cache, paged attention, MoE), over a data plane and observability layer." />
+<img src="assets/architecture.svg" width="100%" alt="Inside the repositories: CacheForge request path (client → HTTP API → thread-safe cache engine → LRU/TTL store, in Docker) and the predictive-maintenance ML pipeline (sensor data → preprocess → features → imbalance-aware classifier → cross-validation)." />
 
 <img src="assets/stack.svg" width="100%" alt="Stack: Python, C, SQL, FastAPI, Flask, Pydantic, SQLAlchemy, Pandas, Polars, NumPy, DuckDB, DataFusion, Delta Lake, PostgreSQL, MySQL, Redis, Qdrant, ArangoDB, LangChain, scikit-learn, GCP, AWS, Docker, Kubernetes, OpenObserve." />
 
@@ -45,4 +45,3 @@
 
 <img src="assets/activity.svg" width="100%" alt="Contribution grid as a space shooter game" />
 
-<img src="assets/footer.svg" width="100%" alt="" />
