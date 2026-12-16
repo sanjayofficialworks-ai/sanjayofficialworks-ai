@@ -13,7 +13,7 @@ from xml.sax.saxutils import escape
 LOGIN = "sanjayofficialworks-ai"
 LINKEDIN = "sanjay-gangadharam-s"
 NAME_1, NAME_2 = "Sanjay", "Gangadharam"
-STATS = {"repos": "8 Public", "stars": "4 Total"}
+STATS = {"repos": "10 Public", "stars": "4 Total"}
 REPOS = [
     dict(plate="I", lang="Jupyter Notebook", color="#e8553f", name="predictive-maintance",
          stars=3, forks=1,

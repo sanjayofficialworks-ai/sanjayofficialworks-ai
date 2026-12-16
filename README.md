@@ -12,7 +12,7 @@
   <a href="https://github.com/sanjayofficialworks-ai"><img src="assets/pill-handle.svg" height="36" alt="GitHub @sanjayofficialworks-ai" /></a>
   <a href="https://www.linkedin.com/in/sanjay-gangadharam-s/"><img src="assets/pill-linkedin.svg" height="36" alt="LinkedIn — in/sanjay-gangadharam-s" /></a>
   <a href="mailto:sanjayofficialworks@gmail.com"><img src="assets/pill-email.svg" height="36" alt="Email Sanjay" /></a>
-  <a href="https://github.com/sanjayofficialworks-ai?tab=repositories"><img src="assets/pill-repos.svg" height="36" alt="8 Repositories" /></a>
+  <a href="https://github.com/sanjayofficialworks-ai?tab=repositories"><img src="assets/pill-repos.svg" height="36" alt="10 Repositories" /></a>
 </p>
 
 <img src="assets/head-notes.svg" width="100%" alt="Field notes" />
