@@ -38,7 +38,7 @@
 
 <img src="assets/head-arch.svg" width="100%" alt="Instruments" />
 
-<img src="assets/stack.svg" width="100%" alt="Stack used across the repositories: Python, SQL, FastAPI, Flask, Pydantic, REST APIs, pytest, Pandas, NumPy, scikit-learn, XGBoost, imbalanced-learn, Matplotlib, Seaborn, Jupyter, Hugging Face Transformers, FinBERT, ZenML, MLflow, AWS, GCP, Docker, Kubernetes." />
+<img src="assets/stack.svg" width="100%" alt="Stack used across the repositories: Python, SQL, Flask, FastAPI, Pydantic, NumPy, Pandas, scikit-learn, Jupyter, Matplotlib, Seaborn, XGBoost, Hugging Face Transformers, MLflow, ZenML, Docker, AWS, GCP, Kubernetes." />
 
 <img src="assets/head-activity.svg" width="100%" alt="Contribution activity" />
 
