@@ -416,9 +416,9 @@ def oss(data):
         b.append(f'<line x1="28" y1="{y-14}" x2="812" y2="{y-14}" stroke="{LINE}"/>')
         b.append(f'<circle cx="34" cy="{y+2}" r="4" fill="{c}"/>')
         b.append(t(48, y + 6, pr["state"].upper(), 8.5, fill=c, weight="bold", ls=1.2))
-        repo = pr["repo"] if len(pr["repo"]) <= 30 else pr["repo"][:29] + "…"
+        repo = pr["repo"] if len(pr["repo"]) <= 34 else pr["repo"][:33] + "…"
         b.append(t(118, y + 6, repo, 11, fill=TEXT, weight="bold"))
-        title = pr["title"] if len(pr["title"]) <= 44 else pr["title"][:43] + "…"
+        title = pr["title"] if len(pr["title"]) <= 54 else pr["title"][:53] + "…"
         b.append(t(352, y + 6, title, 12, SANS, BODY))
         b.append(t(812, y + 6, pr["date"], 9.5, fill=MUTED, anchor="end"))
     write("oss.svg", svg(W, H, "".join(b)))
