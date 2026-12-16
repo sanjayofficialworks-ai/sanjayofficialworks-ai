@@ -50,8 +50,10 @@ FALLBACK = dict(total=10, stars=4, repos=[
     dict(name="hpp", language="Python", stars=0, forks=0, branch="main"),
 ])
 # ── Architecture diagram for the newest project ──
-# Shown only when the newest card's repo has this file on its default branch.
+# Shown only when the newest card's repo has a spec: either ARCH_PATH inside that
+# repo, or architectures/<repo-name>.json here in the profile repo.
 ARCH_PATH = "profile/architecture.json"
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 CARD_COLORS = ["#6ea8fe", "#e8553f", "#4fbf8f", "#e0a84a"]
 STACK = [  # only what the repositories use, plus SQL and cloud/infra
     ("LANGUAGES", ["Python", "SQL"]),
@@ -294,18 +296,24 @@ def card(i, r):
 # ───────────────────────────── ARCHITECTURE (newest project only) ─────────────────────────────
 def load_architecture(project):
     """Reads ARCH_PATH from the newest project's repo; None when it has none."""
-    local = os.environ.get("ARCH_FILE")  # for trying a diagram out locally
-    try:
-        if local:
-            with open(local, encoding="utf-8") as f:
-                spec = json.load(f)
-        else:
-            url = (f"https://raw.githubusercontent.com/{LOGIN}/{project['url']}/"
-                   f"{project['branch']}/{ARCH_PATH}")
+    local = os.environ.get("ARCH_FILE") or os.path.join(ROOT, "architectures", f"{project['url']}.json")
+    spec = None
+    try:  # 1) the project's own repo
+        url = (f"https://raw.githubusercontent.com/{LOGIN}/{project['url']}/"
+               f"{project['branch']}/{ARCH_PATH}")
+        if not os.environ.get("ARCH_FILE"):
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "readme-builder"}),
                                         timeout=20) as r:
                 spec = json.load(r)
     except Exception:
+        spec = None
+    if spec is None and os.path.exists(local):  # 2) this profile repo
+        try:
+            with open(local, encoding="utf-8") as f:
+                spec = json.load(f)
+        except Exception:
+            spec = None
+    if not isinstance(spec, dict):
         return None
     steps = [st for st in spec.get("steps", []) if isinstance(st, dict) and st.get("name")][:6]
     return dict(spec, steps=steps) if len(steps) >= 2 else None
@@ -352,8 +360,72 @@ def architecture(project, spec):
     write("architecture.svg", svg(W, H, "".join(b), css))
 
 
+# ───────────────────────────── OPEN-SOURCE CONTRIBUTIONS ─────────────────────────────
+def fetch_oss():
+    """Pull requests LOGIN opened in repositories owned by someone else."""
+    if os.environ.get("OSS_FILE"):  # for trying the plate out locally
+        with open(os.environ["OSS_FILE"], encoding="utf-8") as f:
+            return json.load(f)
+    tok = os.environ.get("GITHUB_TOKEN")
+    if not tok:
+        return None
+    q = f"type:pr+author:{LOGIN}+-user:{LOGIN}"
+    try:
+        res = gh_json(f"https://api.github.com/search/issues?q={q}&sort=created&order=desc&per_page=100", tok)
+    except Exception as e:
+        print("PR search failed:", e, file=sys.stderr)
+        return None
+    prs = []
+    for it in res.get("items", []):
+        repo = it["repository_url"].split("/repos/")[-1]
+        merged = bool((it.get("pull_request") or {}).get("merged_at"))
+        state = "merged" if merged else it["state"]
+        prs.append(dict(repo=repo, title=it["title"], state=state,
+                        date=it["created_at"][:10], url=it["html_url"]))
+    return dict(total=res.get("total_count", len(prs)), prs=prs)
+
+
+def oss(data):
+    import datetime as dt
+    prs = data["prs"]
+    merged = sum(p["state"] == "merged" for p in prs)
+    repos = len({p["repo"] for p in prs})
+    last = prs[0]["date"] if prs else ""
+    rows = prs[:4]
+    W, H = 840, 150 + 34 * len(rows)
+    b = [panel(W, H),
+         f'<rect x="28" y="28" width="6" height="6" fill="{RED}"/>',
+         t(42, 35, "UPSTREAM WORK", 9, fill=RED, weight="bold", ls=1.5),
+         t(812, 35, "PULL REQUESTS TO PROJECTS I DON'T OWN", 9, fill=MUTED, anchor="end", ls=1.4)]
+    since = ""
+    if last:
+        days = (dt.date.today() - dt.date.fromisoformat(last)).days
+        since = "today" if days == 0 else f"{days}d ago"
+    tiles = [("PULL REQUESTS", str(data["total"])), ("MERGED", str(merged)),
+             ("PROJECTS", str(repos)), ("LATEST", since or "—")]
+    tw = (W - 56 - 3 * 14) / 4
+    for k, (lab, val) in enumerate(tiles):
+        x = 28 + k * (tw + 14)
+        b.append(f'<rect x="{x:.1f}" y="52" width="{tw:.1f}" height="62" rx="6" fill="{BG}" stroke="{LINE2}"/>')
+        b.append(t(round(x + 14, 1), 72, lab, 8.5, fill=MUTED, ls=1.3))
+        b.append(t(round(x + 14, 1), 102, val, 24, SERIF, TEXT, "bold"))
+    colors = {"merged": "#b392f0", "open": "#4fbf8f", "closed": MUTED}
+    for k, pr in enumerate(rows):
+        y = 140 + k * 34
+        c = colors.get(pr["state"], MUTED)
+        b.append(f'<line x1="28" y1="{y-14}" x2="812" y2="{y-14}" stroke="{LINE}"/>')
+        b.append(f'<circle cx="34" cy="{y+2}" r="4" fill="{c}"/>')
+        b.append(t(48, y + 6, pr["state"].upper(), 8.5, fill=c, weight="bold", ls=1.2))
+        repo = pr["repo"] if len(pr["repo"]) <= 30 else pr["repo"][:29] + "…"
+        b.append(t(118, y + 6, repo, 11, fill=TEXT, weight="bold"))
+        title = pr["title"] if len(pr["title"]) <= 44 else pr["title"][:43] + "…"
+        b.append(t(352, y + 6, title, 12, SANS, BODY))
+        b.append(t(812, y + 6, pr["date"], 9.5, fill=MUTED, anchor="end"))
+    write("oss.svg", svg(W, H, "".join(b)))
+
+
 # ───────────────────────────── README.md ─────────────────────────────
-def readme(projects, spec):
+def readme(projects, spec, oss_data=None):
     def a(s):
         return escape(s, {'"': "&quot;"})
     u = f"https://github.com/{LOGIN}"
@@ -371,6 +443,13 @@ def readme(projects, spec):
         arch = (f'\n<img src="assets/architecture.svg" width="100%" '
                 f'alt="{a(projects[0]["name"])} architecture: {a(steps)}" />\n')
     stack_alt = ", ".join(i for _, items in STACK for i in items)
+    oss_md = ""
+    if oss_data and oss_data["prs"]:
+        names = ", ".join(sorted({p["repo"] for p in oss_data["prs"]}))
+        oss_md = (f'\n<img src="assets/head-oss.svg" width="100%" alt="Open-source contributions" />\n\n'
+                  f'<a href="https://github.com/search?q=author%3A{LOGIN}+type%3Apr+-user%3A{LOGIN}&type=pullrequests">'
+                  f'<img src="assets/oss.svg" width="100%" alt="{oss_data["total"]} pull requests to open-source '
+                  f'projects, including {a(names)}" /></a>\n')
     return f"""<!-- Sanjay Gangadharam · Open-Source Monograph · Edition 2026 -->
 <!-- GENERATED by scripts/build.py — edit that file, not this one. Rebuilt by the workflow. -->
 
@@ -394,7 +473,7 @@ def readme(projects, spec):
 
 <img src="assets/head-repos.svg" width="100%" alt="Latest projects" />
 
-{cards}{arch}
+{cards}{arch}{oss_md}
 <img src="assets/head-arch.svg" width="100%" alt="Instruments" />
 
 <img src="assets/stack.svg" width="100%" alt="Stack used across the repositories: {a(stack_alt)}." />
@@ -597,7 +676,15 @@ if __name__ == "__main__":
         architecture(projects[0], spec)
     elif os.path.exists(os.path.join(OUT, "architecture.svg")):
         os.remove(os.path.join(OUT, "architecture.svg"))
+    oss_data = fetch_oss()
+    if oss_data and oss_data["prs"]:
+        head("head-oss.svg", "OPEN-SOURCE CONTRIBUTIONS", "UPSTREAM PULL REQUESTS · LIVE")
+        oss(oss_data)
+    else:
+        for f in ("oss.svg", "head-oss.svg"):
+            if os.path.exists(os.path.join(OUT, f)):
+                os.remove(os.path.join(OUT, f))
     about(); stack(); activity()
     with open(os.path.join(OUT, "..", "README.md"), "w", encoding="utf-8") as f:
-        f.write(readme(projects, spec))
-    print("projects:", [p["url"] for p in projects], "| live:", live, "| diagram:", bool(spec))
+        f.write(readme(projects, spec, oss_data))
+    print("projects:", [p["url"] for p in projects], "| live:", live, "| diagram:", bool(spec), "| PRs:", (oss_data or {}).get("total"))

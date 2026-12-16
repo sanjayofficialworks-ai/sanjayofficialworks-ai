@@ -30,6 +30,8 @@
   <a href="https://github.com/sanjayofficialworks-ai/hpp"><img src="assets/repo-4.svg" width="49%" alt="hpp — End-to-end ML pipeline that predicts house sale prices on the Ames Housing dataset, orchestrated with ZenML and tracked in MLflow." /></a>
 </p>
 
+<img src="assets/architecture.svg" width="100%" alt="CacheForge architecture: Client → REST API → Cache engine → Storage" />
+
 <img src="assets/head-arch.svg" width="100%" alt="Instruments" />
 
 <img src="assets/stack.svg" width="100%" alt="Stack used across the repositories: Python, SQL, FastAPI, Flask, Pydantic, REST APIs, pytest, Pandas, NumPy, scikit-learn, XGBoost, imbalanced-learn, Matplotlib, Seaborn, Jupyter, Hugging Face Transformers, FinBERT, ZenML, MLflow, AWS, GCP, Docker, Kubernetes." />
