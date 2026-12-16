@@ -307,11 +307,13 @@ def stack():
 
 # ───────────────────────────── ACTIVITY (space shooter) ─────────────────────────────
 def contributions():
-    tok = os.environ.get("GITHUB_TOKEN")
+    # PROFILE_TOKEN (a personal token) also counts private contributions if your
+    # profile shows them; the default Actions GITHUB_TOKEN sees public ones only.
+    tok = os.environ.get("PROFILE_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if not tok:
         return None
     q = ('query($l:String!){user(login:$l){contributionsCollection{contributionCalendar{'
-         'totalContributions weeks{contributionDays{contributionCount weekday}}}}}}')
+         'totalContributions weeks{contributionDays{contributionCount weekday date}}}}}}')
     req = urllib.request.Request("https://api.github.com/graphql",
                                  data=json.dumps({"query": q, "variables": {"l": LOGIN}}).encode(),
                                  headers={"Authorization": f"bearer {tok}", "User-Agent": "readme-builder"})
@@ -322,79 +324,96 @@ def contributions():
         print("GraphQL failed:", e, file=sys.stderr)
         return None
     weeks = cal["weeks"][-53:]
-    grid = [[0] * 7 for _ in weeks]
-    for wi, wk in enumerate(weeks):
+    grid, starts = [], []
+    for wk in weeks:
+        col = [None] * 7  # None = day outside the calendar range
         for d in wk["contributionDays"]:
-            grid[wi][d["weekday"]] = d["contributionCount"]
-    return grid, cal["totalContributions"]
+            col[d["weekday"]] = d["contributionCount"]
+        grid.append(col)
+        starts.append(wk["contributionDays"][0]["date"])
+    return grid, starts, cal["totalContributions"]
 
 
 def activity():
-    W, H = 840, 262
+    import datetime as dt
+    W, H = 840, 268
     data = contributions()
     live = data is not None
     if live:
-        counts, total = data
+        counts, starts, total = data
     else:
         rnd = random.Random(42)
         counts = [[(rnd.choice([0, 0, 0, 0, 1, 1, 2, 3, 5, 8]) if rnd.random() < .45 else 0)
                    for _ in range(7)] for _ in range(53)]
-        total = sum(map(sum, counts))
-    mx = max(1, max(map(max, counts)))
-    shades = ["#1d1a16", "#3a342c", "#6b6155", "#a89c8a", TEXT]
+        sunday = dt.date.today() - dt.timedelta(days=(dt.date.today().weekday() + 1) % 7)
+        starts = [(sunday - dt.timedelta(weeks=52 - i)).isoformat() for i in range(53)]
+        total = sum(v for col in counts for v in col if v)
+    # GitHub-style levels: quartiles of the days that have contributions
+    nz = sorted(v for col in counts for v in col if v)
+    qs = [nz[int(len(nz) * f)] if nz else 1 for f in (0.25, 0.5, 0.75)]
 
     def lvl(v):
-        return 0 if v == 0 else min(4, 1 + int(3 * v / mx + 0.0001)) if mx > 1 else 2
+        if not v:
+            return 0
+        return 1 + sum(v > q for q in qs)
 
-    gx, gy, c = 84, 62, 13
+    shades = ["#2a2621", "#7a3426", "#b8452f", "#e8553f", "#ffa184"]
+    gx, gy, c, sz = 76, 74, 13.4, 10.6
     T = 14.0  # seconds per sweep
     sx0, sx1 = gx - 10, gx + 53 * c
     b = [panel(W, H),
          f'<rect x="28" y="26" width="6" height="6" fill="{RED}"/>',
          t(42, 33, "SPACE SHOOTER", 9, fill=RED, weight="bold", ls=1.5),
          t(812, 33, f"@{LOGIN} · {'LIVE SVG' if live else 'DEMO GRID'}", 9, fill=MUTED, anchor="end", ls=1.2)]
+    last = None
+    for wi, st in enumerate(starts):  # month labels like GitHub's calendar
+        m = dt.date.fromisoformat(st).strftime("%b").upper()
+        if m != last and wi < 51:
+            b.append(t(gx + wi * c, gy - 10, m, 8.5, fill=BODY, ls=1))
+        last = m
     for lab, row in (("MON", 1), ("WED", 3), ("FRI", 5)):
-        b.append(t(40, gy + row * c + 9, lab, 8, fill=MUTED, ls=1))
+        b.append(t(36, gy + row * c + 9, lab, 8.5, fill=BODY, ls=1))
     targets = 0
     for wi, col in enumerate(counts):
-        cx = gx + wi * c
+        cx = round(gx + wi * c, 1)
         for d, v in enumerate(col):
+            if v is None:
+                continue
             L = lvl(v)
-            cy = gy + d * c
+            cy = round(gy + d * c, 1)
+            b.append(f'<rect x="{cx}" y="{cy}" width="{sz}" height="{sz}" rx="2" fill="{shades[L]}">'
+                     f'<title>{v} contribution{"s" if v != 1 else ""}</title></rect>')
             if L == 0:
-                b.append(f'<rect x="{cx}" y="{cy}" width="{c-3}" height="{c-3}" rx="2" fill="{shades[0]}"/>')
                 continue
             targets += 1
             delay = T * 0.9 * (cx + 5 - sx0) / (sx1 - sx0) + d * 0.04
-            b.append(f'<rect class="cell" style="animation-delay:{delay:.2f}s" x="{cx}" y="{cy}" '
-                     f'width="{c-3}" height="{c-3}" rx="2" fill="{shades[L]}"/>')
-            travel = (196 - cy) / 196 * 0.035 * T
-            b.append(f'<rect class="shot" style="--d:{196 - cy}px;animation-delay:{delay - travel:.2f}s" x="{cx+4}" '
-                     f'y="{cy}" width="2" height="8" fill="{RED}"/>')
-    # ship
+            b.append(f'<rect class="boom" style="animation-delay:{delay:.2f}s" x="{cx-1.5}" y="{cy-1.5}" '
+                     f'width="{sz+3}" height="{sz+3}" rx="3" fill="#ffffff" opacity="0"/>')
+            travel = (212 - cy) / 212 * 0.035 * T
+            b.append(f'<rect class="shot" style="--d:{212 - cy:.0f}px;animation-delay:{delay - travel:.2f}s" '
+                     f'x="{cx+4.3}" y="{cy}" width="2" height="8" fill="#ffd2c4"/>')
     ship = (f'<g class="ship"><path d="M0 -14 L11 8 L0 3 L-11 8 Z" fill="{BG}" stroke="{TEXT}" stroke-width="1.5"/>'
             f'<path d="M0 -6 L4 4 L0 2 L-4 4 Z" fill="{RED}"/></g>')
-    b.append(f'<g transform="translate({sx0} 200)">{ship}</g>')
-    b.append(f'<line x1="28" y1="222" x2="812" y2="222" stroke="{LINE}"/>')
-    b.append(f'<rect x="28" y="236" width="6" height="6" fill="{RED}"/>')
+    b.append(f'<g transform="translate({sx0} 214)">{ship}</g>')
+    b.append(f'<line x1="28" y1="232" x2="812" y2="232" stroke="{LINE}"/>')
+    b.append(f'<rect x="28" y="245" width="6" height="6" fill="{RED}"/>')
     src = "GITHUB GRAPHQL · REBUILT DAILY" if live else "SEEDED DEMO · SET GITHUB_TOKEN FOR LIVE"
-    b.append(t(42, 243, f"{src} · {targets} TARGETS · {total} CONTRIBUTIONS", 8.5, fill=MUTED, ls=1.1))
-    lx = 812 - 5 * 13 - 34
-    b.append(t(lx - 6, 243, "LESS", 8, fill=MUTED, anchor="end"))
-    for k, s in enumerate(shades):
-        b.append(f'<rect x="{lx + k*13}" y="234" width="10" height="10" rx="2" fill="{s}"/>')
-    b.append(t(lx + 5 * 13 + 2, 243, "MORE", 8, fill=MUTED))
+    b.append(t(42, 252, f"{src} · {total} CONTRIBUTIONS IN THE LAST YEAR", 8.5, fill=BODY, ls=1.1))
+    lx = 812 - 5 * 14 - 34
+    b.append(t(lx - 6, 252, "LESS", 8.5, fill=BODY, anchor="end"))
+    for k, s_ in enumerate(shades):
+        b.append(f'<rect x="{lx + k*14}" y="243" width="11" height="11" rx="2" fill="{s_}"/>')
+    b.append(t(lx + 5 * 14 + 2, 252, "MORE", 8.5, fill=BODY))
     dist = sx1 - sx0
     css = (f".ship{{animation:mv {T}s linear infinite}}"
-           f"@keyframes mv{{0%{{transform:translateX(0)}}90%{{transform:translateX({dist}px)}}"
+           f"@keyframes mv{{0%{{transform:translateX(0)}}90%{{transform:translateX({dist:.0f}px)}}"
            f"100%{{transform:translateX(0)}}}}"
-           f".shot{{opacity:0;transform-box:view-box;animation:sh {T}s linear infinite}}"
+           f".shot{{opacity:0;animation:sh {T}s linear infinite}}"
            f"@keyframes sh{{0%{{opacity:1;transform:translateY(var(--d,0))}}"
            f"3.5%{{opacity:1;transform:translateY(0)}}3.6%,100%{{opacity:0}}}}"
-           f".cell{{animation:hit {T}s linear infinite}}"
-           f"@keyframes hit{{0%{{fill:#fff}}2%{{fill:{RED}}}5%,94%{{fill:#26221d}}100%{{}}}}")
-    out = "".join(b)
-    write("activity.svg", svg(W, H, out, css))
+           f".boom{{animation:bm {T}s ease-out infinite}}"
+           f"@keyframes bm{{0%{{opacity:.95}}4%,100%{{opacity:0}}}}")
+    write("activity.svg", svg(W, H, "".join(b), css))
 
 
 if __name__ == "__main__":

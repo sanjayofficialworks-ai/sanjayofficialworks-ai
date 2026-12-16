@@ -21,6 +21,7 @@ jobs:
       - name: Build SVG plates (live contribution grid)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROFILE_TOKEN: ${{ secrets.PROFILE_TOKEN }}
         run: python scripts/build.py
       - name: Commit if changed
         run: |
