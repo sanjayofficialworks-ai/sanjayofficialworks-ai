@@ -25,8 +25,8 @@ REPOS = [
               "eviction, thread-safe operations, an HTTP API and container deployment."),
     dict(plate="III", lang="Python", color="#4fbf8f", name="Energy-Load-Forecasting",
          stars=0, forks=0,
-         desc="Forecasts hourly electricity demand for the PJM East region from historical "
-              "consumption data and engineered time-series features."),
+         desc="Forecasts hourly electricity demand for the PJM East region with XGBoost, "
+              "using calendar features (hour, day, month) and evaluated by RMSE."),
     dict(plate="IV", lang="Python", color="#e0a84a", name="hpp",
          stars=0, forks=0,
          desc="End-to-end ML pipeline that predicts house sale prices on the Ames Housing "
@@ -35,7 +35,7 @@ REPOS = [
 STACK = [  # only what the repositories use, plus SQL and cloud/infra
     ("LANGUAGES", ["Python", "SQL"]),
     ("BACKEND", ["Flask", "REST APIs", "pytest"]),
-    ("DATA & ML", ["Pandas", "NumPy", "scikit-learn", "imbalanced-learn", "Matplotlib", "Seaborn", "Jupyter"]),
+    ("DATA & ML", ["Pandas", "NumPy", "scikit-learn", "XGBoost", "imbalanced-learn", "Matplotlib", "Seaborn", "Jupyter"]),
     ("MLOPS", ["ZenML", "MLflow"]),
     ("CLOUD & INFRA", ["AWS", "GCP", "Docker", "Kubernetes"]),
 ]

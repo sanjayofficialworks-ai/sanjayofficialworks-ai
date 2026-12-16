@@ -26,7 +26,7 @@
   <a href="https://github.com/sanjayofficialworks-ai/CacheForge"><img src="assets/repo-2.svg" width="49%" alt="CacheForge" /></a>
 </p>
 <p align="center">
-  <a href="https://github.com/sanjayofficialworks-ai?tab=repositories&q=Energy-Load-Forecasting"><img src="assets/repo-3.svg" width="49%" alt="Energy-Load-Forecasting" /></a>
+  <a href="https://github.com/sanjayofficialworks-ai/Energy-Load-Forecasting-Using-Machine-Learning"><img src="assets/repo-3.svg" width="49%" alt="Energy-Load-Forecasting-Using-Machine-Learning" /></a>
   <a href="https://github.com/sanjayofficialworks-ai/hpp"><img src="assets/repo-4.svg" width="49%" alt="hpp" /></a>
 </p>
 
@@ -34,7 +34,7 @@
 
 <img src="assets/architecture.svg" width="100%" alt="Inside the repositories: CacheForge request path (client → Flask REST API → cache engine → locked LRU/TTL storage, in Docker) and the predictive-maintenance ML pipeline (sensor data → preprocess → features → imbalance-aware classifier → cross-validation)." />
 
-<img src="assets/stack.svg" width="100%" alt="Stack used across the repositories: Python, SQL, Flask, REST APIs, pytest, Pandas, NumPy, scikit-learn, imbalanced-learn, Matplotlib, Seaborn, Jupyter, ZenML, MLflow, AWS, GCP, Docker, Kubernetes." />
+<img src="assets/stack.svg" width="100%" alt="Stack used across the repositories: Python, SQL, Flask, REST APIs, pytest, Pandas, NumPy, scikit-learn, XGBoost, imbalanced-learn, Matplotlib, Seaborn, Jupyter, ZenML, MLflow, AWS, GCP, Docker, Kubernetes." />
 
 <img src="assets/head-activity.svg" width="100%" alt="Contribution activity" />
 
